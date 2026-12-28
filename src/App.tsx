@@ -52,8 +52,16 @@ export function App() {
     [pushToast]
   );
 
-  const { expenses, loading, busy, addExpense, loadSampleData, clearAll } =
-    useExpenses(handleStorageError);
+  const {
+    expenses,
+    loading,
+    busy,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+    loadSampleData,
+    clearAll,
+  } = useExpenses(handleStorageError);
 
   const totalSpentCents = useMemo(
     () => expenses.reduce((sum, e) => sum + e.amountCents, 0),
@@ -197,6 +205,9 @@ export function App() {
                 loading={loading}
                 busy={busy}
                 onLoadSample={handleLoadSample}
+                onUpdateExpense={updateExpense}
+                onDeleteExpense={deleteExpense}
+                onToast={pushToast}
               />
             </div>
           </div>

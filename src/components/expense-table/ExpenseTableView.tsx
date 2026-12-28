@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { buildExpensesCsv } from '../../domain/csvExporter';
 import { formatCents } from '../../domain/currency';
 import type {
   CurrencyCode,
@@ -14,6 +15,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
+import { ExpenseEditModal } from './ExpenseEditModal';
 import styles from './ExpenseTableView.module.css';
 
 const ROW_HEIGHT = 44;
@@ -35,6 +37,9 @@ interface ExpenseTableViewProps {
   loading: boolean;
   busy: boolean;
   onLoadSample: () => void;
+  onUpdateExpense?: (expense: Expense) => Promise<void>;
+  onDeleteExpense?: (id: string) => Promise<void>;
+  onToast?: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }
 
 export function ExpenseTableView({
@@ -45,6 +50,9 @@ export function ExpenseTableView({
   loading,
   busy,
   onLoadSample,
+  onUpdateExpense,
+  onDeleteExpense,
+  onToast,
 }: ExpenseTableViewProps) {
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebounce(searchInput, 150);
@@ -53,6 +61,9 @@ export function ExpenseTableView({
     direction: null,
   });
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const memberNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -128,6 +139,43 @@ export function ExpenseTableView({
     return sortConfig.direction === 'asc' ? 'ascending' : 'descending';
   };
 
+  const handleExportCsv = () => {
+    if (processedRows.length === 0) return;
+    const csv = buildExpensesCsv(processedRows, members, schema, currency);
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `expenses-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onToast?.(
+      `Exported ${processedRows.length.toLocaleString()} expenses to CSV`,
+      'success'
+    );
+  };
+
+  const closeDetailModal = () => {
+    setSelectedExpense(null);
+    setConfirmDelete(false);
+  };
+
+  const handleDeleteSelected = async () => {
+    if (!selectedExpense || !onDeleteExpense) return;
+    setDeleting(true);
+    try {
+      await onDeleteExpense(selectedExpense.id);
+      onToast?.(`Deleted "${selectedExpense.title}"`, 'info');
+      closeDetailModal();
+    } catch {
+      onToast?.('Failed to delete expense.', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <Card padded={false} className={styles.wrapper}>
       <div className={styles.toolbar}>
@@ -163,6 +211,14 @@ export function ExpenseTableView({
             Showing <strong>{processedRows.length.toLocaleString()}</strong> of{' '}
             <strong>{expenses.length.toLocaleString()}</strong> expenses
           </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={processedRows.length === 0}
+            onClick={handleExportCsv}
+          >
+            Export CSV
+          </Button>
         </div>
       </div>
 
@@ -321,12 +377,50 @@ export function ExpenseTableView({
 
       <Modal
         open={Boolean(selectedExpense)}
-        onClose={() => setSelectedExpense(null)}
+        onClose={closeDetailModal}
         title={selectedExpense?.title ?? 'Expense Details'}
         footer={
-          <Button variant="secondary" onClick={() => setSelectedExpense(null)}>
-            Close
-          </Button>
+          confirmDelete ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleDeleteSelected}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting...' : 'Confirm Delete'}
+              </Button>
+            </>
+          ) : (
+            <>
+              {onDeleteExpense && (
+                <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                  Delete
+                </Button>
+              )}
+              {onUpdateExpense && selectedExpense && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    const target = selectedExpense;
+                    closeDetailModal();
+                    setEditingExpense(target);
+                  }}
+                >
+                  Edit
+                </Button>
+              )}
+              <Button variant="primary" onClick={closeDetailModal}>
+                Close
+              </Button>
+            </>
+          )
         }
       >
         {selectedExpense && (
@@ -401,6 +495,26 @@ export function ExpenseTableView({
           </div>
         )}
       </Modal>
+
+      {editingExpense && onUpdateExpense && (
+        <ExpenseEditModal
+          key={editingExpense.id}
+          expense={editingExpense}
+          schema={schema}
+          members={members}
+          currency={currency}
+          onClose={() => setEditingExpense(null)}
+          onSave={async (updated) => {
+            try {
+              await onUpdateExpense(updated);
+              onToast?.(`Updated "${updated.title}"`, 'success');
+            } catch (err) {
+              onToast?.('Failed to update expense.', 'error');
+              throw err;
+            }
+          }}
+        />
+      )}
     </Card>
   );
 }

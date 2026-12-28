@@ -1,19 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { getFieldVisibilityMap } from '../../domain/conditionalEngine';
-import {
-  centsToInputString,
-  formatCents,
-  getCurrencyConfig,
-  parseDollarsToCents,
-} from '../../domain/currency';
-import { calculateSplits } from '../../domain/splitCalculator';
-import type {
-  CurrencyCode,
-  CustomFieldSchema,
-  Expense,
-  Member,
-  SplitMode,
-} from '../../domain/types';
+import { useState, type FormEvent } from 'react';
+import { formatCents, getCurrencyConfig } from '../../domain/currency';
+import type { CurrencyCode, CustomFieldSchema, Expense, Member } from '../../domain/types';
+import { useExpenseEditor } from '../../hooks/useExpenseEditor';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
@@ -40,175 +28,45 @@ export function ExpenseFormPanel({
   onErrorToast,
 }: ExpenseFormPanelProps) {
   const currencyCfg = getCurrencyConfig(currency);
-  const [title, setTitle] = useState('');
-  const [amountInput, setAmountInput] = useState('');
-  const [rawPayerId, setPayerId] = useState(() => members[0]?.id ?? '');
-  const [rawSelectedMemberIds, setSelectedMemberIds] = useState<string[]>(() =>
-    members.map((m) => m.id)
-  );
-  const [splitMode, setSplitMode] = useState<SplitMode>('equal');
-  const [percentInputs, setPercentInputs] = useState<Record<string, string>>({});
-  const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
-  const [customValues, setCustomValues] = useState<Record<string, string | number>>({});
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
-  const payerId = useMemo(
-    () => (members.some((m) => m.id === rawPayerId) ? rawPayerId : (members[0]?.id ?? '')),
-    [members, rawPayerId]
-  );
-
-  const selectedMemberIds = useMemo(() => {
-    const valid = rawSelectedMemberIds.filter((id) => members.some((m) => m.id === id));
-    return valid.length > 0 ? valid : members.map((m) => m.id);
-  }, [rawSelectedMemberIds, members]);
-
-  const visibilityMap = useMemo(
-    () => getFieldVisibilityMap(schema, customValues),
-    [schema, customValues]
-  );
-
-  const totalCents = useMemo(
-    () => parseDollarsToCents(amountInput, { currencyCode: currency }) ?? 0,
-    [amountInput, currency]
-  );
-
-  const percentNumbers = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const id of selectedMemberIds) {
-      const num = Number(percentInputs[id] ?? 0);
-      out[id] = Number.isFinite(num) ? num : 0;
-    }
-    return out;
-  }, [selectedMemberIds, percentInputs]);
-
-  const exactCentsNumbers = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const id of selectedMemberIds) {
-      out[id] =
-        parseDollarsToCents(exactInputs[id] ?? '0', {
-          allowZero: true,
-          currencyCode: currency,
-        }) ?? 0;
-    }
-    return out;
-  }, [selectedMemberIds, exactInputs, currency]);
-
-  const splitResult = useMemo(
-    () =>
-      calculateSplits(
-        splitMode,
-        totalCents,
-        selectedMemberIds,
-        percentNumbers,
-        exactCentsNumbers
-      ),
-    [splitMode, totalCents, selectedMemberIds, percentNumbers, exactCentsNumbers]
-  );
-
-  const toggleMember = (id: string) => {
-    setSelectedMemberIds((prev) =>
-      prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]
-    );
-    setErrors((prev) => ({ ...prev, members: '' }));
-  };
-
-  const handleEqualizePercentages = () => {
-    if (selectedMemberIds.length === 0) return;
-    const count = selectedMemberIds.length;
-    const base = Math.floor(10000 / count);
-    const rem = 10000 % count;
-    const next: Record<string, string> = {};
-    selectedMemberIds.forEach((id, idx) => {
-      const bps = idx < rem ? base + 1 : base;
-      next[id] = (bps / 100).toFixed(2);
-    });
-    setPercentInputs(next);
-  };
-
-  const handleChangeMode = (mode: SplitMode) => {
-    setSplitMode(mode);
-    setErrors((p) => ({ ...p, split: '' }));
-    if (
-      mode === 'percentage' &&
-      selectedMemberIds.length > 0 &&
-      selectedMemberIds.every((id) => !percentInputs[id])
-    ) {
-      handleEqualizePercentages();
-    }
-  };
-
-  const handleAutoFillExact = () => {
-    if (selectedMemberIds.length === 0 || totalCents <= 0) return;
-    const lastId = selectedMemberIds[selectedMemberIds.length - 1]!;
-    const othersSum = selectedMemberIds
-      .slice(0, -1)
-      .reduce((sum, id) => sum + (exactCentsNumbers[id] ?? 0), 0);
-    const rem = Math.max(0, totalCents - othersSum);
-    setExactInputs((prev) => ({
-      ...prev,
-      [lastId]: centsToInputString(rem, currency),
-    }));
-  };
+  const {
+    title,
+    setTitle,
+    amountInput,
+    setAmountInput,
+    payerId,
+    setPayerId,
+    selectedMemberIds,
+    splitMode,
+    percentInputs,
+    setPercentInputs,
+    exactInputs,
+    setExactInputs,
+    customValues,
+    setCustomValues,
+    errors,
+    setErrors,
+    visibilityMap,
+    totalCents,
+    splitResult,
+    toggleMember,
+    handleEqualizePercentages,
+    handleChangeMode,
+    handleAutoFillExact,
+    validateAndBuildExpense,
+    resetForm,
+  } = useExpenseEditor({ schema, members, currency });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const nextErrors: Record<string, string> = {};
-
-    if (!title.trim()) nextErrors['title'] = 'Title is required.';
-    if (totalCents <= 0) {
-      nextErrors['amount'] = `Enter a valid amount greater than ${formatCents(0, currency)}.`;
-    }
-    if (!payerId) nextErrors['payer'] = 'Select a payer.';
-    if (selectedMemberIds.length === 0) nextErrors['members'] = 'Select at least 1 member.';
-    if (!splitResult.valid && splitResult.error) nextErrors['split'] = splitResult.error;
-
-    for (const field of schema) {
-      if (!visibilityMap[field.id]) continue;
-      if (field.required) {
-        const val = customValues[field.id];
-        if (val === undefined || String(val).trim() === '') {
-          nextErrors[`custom_${field.id}`] = `${field.label} is required.`;
-        }
-      }
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
-
-    const cleanedCustomValues: Record<string, string | number> = {};
-    for (const field of schema) {
-      if (!visibilityMap[field.id]) continue;
-      const val = customValues[field.id];
-      if (val !== undefined && String(val).trim() !== '') {
-        cleanedCustomValues[field.id] =
-          field.type === 'number' ? Number(val) : String(val).trim();
-      }
-    }
-
-    const expense: Expense = {
-      id: `exp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-      title: title.trim(),
-      amountCents: totalCents,
-      payerId,
-      memberIds: [...selectedMemberIds],
-      splitMode,
-      splits: splitResult.splits,
-      customValues: cleanedCustomValues,
-      createdAt: Date.now(),
-    };
+    const expense = validateAndBuildExpense();
+    if (!expense) return;
 
     setSubmitting(true);
     try {
       await onAddExpense(expense);
-      setTitle('');
-      setAmountInput('');
-      setCustomValues({});
-      setPercentInputs({});
-      setExactInputs({});
-      setErrors({});
+      resetForm();
       onSuccessToast(
         `Added "${expense.title}" (${formatCents(expense.amountCents, currency)})`
       );

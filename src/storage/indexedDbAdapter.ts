@@ -82,6 +82,28 @@ export async function addExpense(expense: Expense): Promise<void> {
   });
 }
 
+export async function updateExpense(expense: Expense): Promise<void> {
+  return addExpense(expense);
+}
+
+export async function deleteExpense(id: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.delete(id);
+
+    tx.oncomplete = () => {
+      db.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error('Failed to delete expense'));
+    };
+  });
+}
+
 export async function bulkInsertExpenses(expenses: Expense[]): Promise<void> {
   if (expenses.length === 0) return;
   const db = await openDatabase();

@@ -5,7 +5,9 @@ import {
   addExpense as idbAddExpense,
   bulkInsertExpenses,
   clearAllExpenses as idbClearAllExpenses,
+  deleteExpense as idbDeleteExpense,
   getAllExpenses,
+  updateExpense as idbUpdateExpense,
 } from '../storage/indexedDbAdapter';
 
 export function useExpenses(onError?: (message: string) => void) {
@@ -41,6 +43,16 @@ export function useExpenses(onError?: (message: string) => void) {
     setExpenses((prev) => [expense, ...prev]);
   }, []);
 
+  const updateExpense = useCallback(async (expense: Expense) => {
+    await idbUpdateExpense(expense);
+    setExpenses((prev) => prev.map((e) => (e.id === expense.id ? expense : e)));
+  }, []);
+
+  const deleteExpense = useCallback(async (id: string) => {
+    await idbDeleteExpense(id);
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
   const loadSampleData = useCallback(
     async (count: number, members: Member[], schema: CustomFieldSchema[]): Promise<number> => {
       setBusy(true);
@@ -73,6 +85,8 @@ export function useExpenses(onError?: (message: string) => void) {
     loading,
     busy,
     addExpense,
+    updateExpense,
+    deleteExpense,
     loadSampleData,
     clearAll,
   };
