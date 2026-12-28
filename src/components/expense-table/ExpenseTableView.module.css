@@ -1,0 +1,242 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+  flex-wrap: wrap;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  max-width: 420px;
+}
+
+.searchInput {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  font-size: var(--text-sm);
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-primary-soft);
+}
+
+.clearSearchBtn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--text-base);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.clearSearchBtn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.metaInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.scrollViewport {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  overflow: auto;
+  background-color: var(--bg-surface);
+}
+
+.tableContainer {
+  min-width: max-content;
+  width: 100%;
+}
+
+.headerRow {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.headerCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  height: 100%;
+  cursor: pointer;
+  user-select: none;
+  border-right: 1px solid var(--border-default);
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.headerCell:hover {
+  background-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.headerCellRight {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.virtualSpacer {
+  position: relative;
+  width: 100%;
+}
+
+.virtualWindow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.dataRow {
+  display: flex;
+  align-items: center;
+  height: var(--row-height);
+  border-bottom: 1px solid var(--border-default);
+  cursor: pointer;
+  background-color: var(--bg-surface);
+  transition: background-color 0.1s ease;
+}
+
+.dataRow:hover {
+  background-color: var(--bg-active);
+}
+
+.cell {
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+}
+
+.cellTitle {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cellRight {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.emptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+  min-height: 360px;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.emptyActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.detailLabel {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.detailValue {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 1023px) {
+  .scrollViewport {
+    flex: none;
+    height: 480px;
+  }
+}
+
+@media (max-width: 767px) {
+  .scrollViewport {
+    height: 460px;
+  }
+  .searchWrap {
+    max-width: none;
+    width: 100%;
+  }
+  .searchInput {
+    min-height: var(--touch-target);
+    font-size: var(--text-base);
+  }
+  .stickyFirst {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background-color: inherit;
+    box-shadow: 2px 0 4px rgb(15 23 42 / 0.06);
+  }
+  .headerCell.stickyFirst {
+    z-index: 25;
+    background-color: var(--bg-subtle);
+  }
+}

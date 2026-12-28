@@ -1,0 +1,167 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.fullSpan {
+  grid-column: 1 / -1;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.memberForm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.memberFormInput {
+  flex: 1;
+}
+
+.memberChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.memberPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.removeMemberBtn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
+.removeMemberBtn:hover:not(:disabled) {
+  color: var(--status-negative);
+}
+
+.removeMemberBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.balanceList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.balanceCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.balanceMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.balanceName {
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.balanceSub {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.netPositive {
+  color: var(--status-positive);
+  font-weight: 700;
+  font-size: var(--text-base);
+}
+
+.netNegative {
+  color: var(--status-negative);
+  font-weight: 700;
+  font-size: var(--text-base);
+}
+
+.netNeutral {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.transferCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.transferParties {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.arrow {
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.emptySettled {
+  text-align: center;
+  padding: var(--space-6);
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 1023px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .memberForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
