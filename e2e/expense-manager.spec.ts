@@ -91,6 +91,47 @@ test.describe('Expense Manager E2E', () => {
     await expect(page.getByRole('gridcell', { name: /€12\.50/ })).toBeVisible();
   });
 
+  test('edits, deletes, and exports expenses to CSV', async ({ page }) => {
+    await page.goto('/');
+
+    // Add an expense
+    await page.getByLabel(/Title/i).fill('=Formula Lunch');
+    await page.getByLabel(/Amount/i).fill('45.00');
+    await page.getByRole('button', { name: 'Add Expense' }).click();
+    await expect(page.getByRole('gridcell', { name: '=Formula Lunch' })).toBeVisible();
+
+    // Edit via Detail Modal
+    await page.getByRole('gridcell', { name: '=Formula Lunch' }).click();
+    await page.getByRole('button', { name: 'Edit' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(/Title/i).fill('Updated Lunch');
+    await dialog.getByLabel(/Amount/i).fill('60.00');
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+
+    await expect(page.getByRole('gridcell', { name: 'Updated Lunch' })).toBeVisible();
+    await expect(page.getByRole('gridcell', { name: '$60.00' })).toBeVisible();
+
+    // Verify edit persists on reload
+    await page.reload();
+    await expect(page.getByRole('gridcell', { name: 'Updated Lunch' })).toBeVisible();
+
+    // Export CSV
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export CSV' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^expenses-\d{4}-\d{2}-\d{2}\.csv$/);
+
+    // Delete single row
+    await page.getByRole('gridcell', { name: 'Updated Lunch' }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Confirm Delete' }).click();
+    await expect(page.getByRole('gridcell', { name: 'Updated Lunch' })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByText('No expenses yet')).toBeVisible();
+  });
+
   test('supports mobile viewport layout without horizontal page overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');

@@ -13,7 +13,9 @@ import {
   addExpense,
   bulkInsertExpenses,
   clearAllExpenses,
+  deleteExpense,
   getAllExpenses,
+  updateExpense,
 } from './indexedDbAdapter';
 import type { CustomFieldSchema, Expense } from '../domain/types';
 
@@ -74,6 +76,16 @@ describe('storage adapters', () => {
     const loaded = await getAllExpenses();
     expect(loaded).toHaveLength(1);
     expect(loaded[0]?.title).toBe('Coffee');
+
+    await updateExpense({ ...exp, title: 'Espresso', amountCents: 650 });
+    const updated = await getAllExpenses();
+    expect(updated[0]?.title).toBe('Espresso');
+    expect(updated[0]?.amountCents).toBe(650);
+
+    await deleteExpense('e1');
+    expect(await getAllExpenses()).toHaveLength(0);
+
+    await addExpense(exp);
 
     const batch: Expense[] = Array.from({ length: 100 }, (_, i) => ({
       ...exp,
